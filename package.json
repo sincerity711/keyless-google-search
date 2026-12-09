@@ -7,11 +7,17 @@
   "bugs": { "url": "https://github.com/sincerity711/keyless-google-search/issues" },
   "type": "module",
   "exports": {
-    ".": "./src/opencode.js"
+    ".": "./src/opencode.js",
+    "./dsh": "./src/dsh.js"
   },
-  "files": ["src"],
+  "files": ["src", "cordis.patch.yml"],
   "omp": { "extensions": ["./src/omp.js"] },
   "pi": { "extensions": ["./src/pi.js"] },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
   "dependencies": {
     "@opencode/plugin": "^2.5.0"
   },

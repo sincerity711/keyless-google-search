@@ -1,0 +1,15 @@
+- insert:
+    - id: opencli-web
+      name: 'keyless-google-search/dsh'
+
+- id: web
+  config:
+    searchProvider: opencli-google
+    fetchProvider: opencli-browser
+
+- id: tool-web
+  config:
+    search: true
+    fetch: true
+    searchTimeoutMs: 75000
+    fetchTimeoutMs: 60000

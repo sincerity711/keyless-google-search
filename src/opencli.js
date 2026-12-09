@@ -12,9 +12,10 @@ export async function opencli(args, signal, timeout = 20000) {
     });
     return stdout;
   } catch (error) {
-    if (signal?.aborted) throw signal.reason ?? error;
     const detail = error.stderr?.trim() || error.stdout?.trim() || error.message;
-    throw new Error(`OpenCLI ${args.slice(0, 2).join(" ")} failed: ${detail}`, { cause: error });
+    const wrapped = new Error(`OpenCLI ${args.slice(0, 2).join(" ")} failed: ${detail}`, { cause: error });
+    if (error.timedOut) wrapped.timedOut = true;
+    throw wrapped;
   }
 }
 

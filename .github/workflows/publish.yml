@@ -36,6 +36,7 @@ jobs:
           node --check src/fetch.js
           node --check src/opencode.js
           node --check src/omp.js
+          node --check src/dsh.js
           node --check src/pi.js
           npm pack --dry-run
       - run: npm publish --access public
