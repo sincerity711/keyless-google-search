@@ -1,4 +1,5 @@
 import { Plugin } from "@opencode/plugin";
+import { fetchUrl, isBlockedOrEmptyFetch } from "./fetch.js";
 import { searchGoogle } from "./search.js";
 
 export default Plugin.define({
@@ -24,6 +25,37 @@ export default Plugin.define({
         },
       });
       editor.default.set("opencli-google");
+    });
+
+    await ctx.tool.transform(editor => {
+      const orig = editor.get("webfetch");
+      if (!orig) return;
+      const origExecute = orig.execute;
+      editor.update("webfetch", tool => {
+        tool.execute = async (input, context) => {
+          let res;
+          try {
+            res = await origExecute(input, context);
+            const text = typeof res?.content === "string"
+              ? res.content
+              : Array.isArray(res?.content)
+                ? res.content.filter(c => c?.type === "text").map(c => c.text).join("\n")
+                : typeof res?.output === "string"
+                  ? res.output
+                  : "";
+            if (!isBlockedOrEmptyFetch(text)) return res;
+          } catch (error) {
+            if (context?.signal?.aborted) throw error;
+            if (typeof input?.url !== "string" || !/^https?:\/\//i.test(input.url.trim())) throw error;
+          }
+          if (typeof input?.url !== "string" || !/^https?:\/\//i.test(input.url.trim())) return res;
+          const fetched = await fetchUrl(input.url, { signal: context?.signal });
+          return {
+            content: fetched.content,
+            metadata: { ...(res?.metadata ?? {}), url: fetched.url, method: fetched.method, fallback: true },
+          };
+        };
+      });
     });
   },
 });

@@ -31,7 +31,9 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Check entry points
         run: |
+          node --check src/opencli.js
           node --check src/search.js
+          node --check src/fetch.js
           node --check src/opencode.js
           node --check src/omp.js
           node --check src/pi.js

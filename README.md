@@ -1,10 +1,10 @@
 # Keyless Google Search
 
-通过已登录 Chrome 的 [OpenCLI](https://github.com/jackwener/opencli) 搜索 Google，为 OpenCode、omp 和 Pi 提供 Google AI 模式回答及前几条普通搜索结果。无需 Google Search API 密钥。
+通过已登录 Chrome 的 [OpenCLI](https://github.com/jackwener/opencli) 搜索 Google 并兜底抓取网页，为 OpenCode、omp 和 Pi 提供 Google AI 模式回答、普通搜索结果以及浏览器页面抓取（`web_fetch` / `read` 兜底）。无需 Google Search API 密钥。
 
 ## 前提
 
-- Node.js 22+，以及可在 `PATH` 中运行的 OpenCLI；安装依赖：`npm install`。
+- Node.js 22+，以及可在 `PATH` 中运行的 OpenCLI 1.x 或 2.x；安装依赖：`npm install`。
 - Chrome 和 OpenCLI Browser Bridge 扩展已连接；运行 `opencli doctor` 检查。
 - Google AI 模式在当前账号和地区可用。登录、验证码或 Google 页面改版可能影响结果。
 
@@ -29,19 +29,19 @@ opencode plugin add keyless-google-search
 }
 ```
 
-重启 OpenCode。插件注册原生 `websearch` 提供方；不支持 V1 插件 API。Google AI 回答作为独立的生成内容条目返回，其他条目为普通搜索结果。
+重启 OpenCode。插件注册原生 `websearch` 提供方，并包装内置 `webfetch` 工具（原生抓取失败、被反爬拦截或返回空页时自动回退到 OpenCLI 浏览器抓取）；不支持 V1 插件 API。Google AI 回答作为独立的生成内容条目返回，其他条目为普通搜索结果。
 
 ## omp
 
 发布到 npm 后，运行 `omp plugin install keyless-google-search`，然后重启 omp。
 
-使用 `omp -e /absolute/path/keyless-google-search/src/omp.js` 启动，或在 `config.yml` 的 `extensions` 列表中加入该文件。扩展覆盖 `web_search`；omp 的工具权限与审批设置仍然适用。项目包也声明了 `omp.extensions`，可按 omp 插件包方式安装。
+使用 `omp -e /absolute/path/keyless-google-search/src/omp.js` 启动，或在 `config.yml` 的 `extensions` 列表中加入该文件。扩展覆盖 `web_search`，并通过 `tool_result` 监听内置 `read` 对 `http(s)://` URL 的失败或反爬拦截结果，自动回退到 OpenCLI 浏览器抓取；omp 的工具权限与审批设置仍然适用。项目包也声明了 `omp.extensions`，可按 omp 插件包方式安装。
 
 ## Pi
 
 发布到 npm 后，运行 `pi install npm:keyless-google-search`。
 
-使用 `pi -e /absolute/path/keyless-google-search/src/pi.js` 启动，或在 Pi 的 `settings.json` 的 `extensions` 中加入该文件。扩展注册 `web_search`；若已有同名扩展，按 Pi 的加载顺序决定覆盖关系。项目包也声明了 `pi.extensions`。
+使用 `pi -e /absolute/path/keyless-google-search/src/pi.js` 启动，或在 Pi 的 `settings.json` 的 `extensions` 中加入该文件。扩展注册 `web_search` 与 `web_fetch`；若已有同名扩展，按 Pi 的加载顺序决定覆盖关系。项目包也声明了 `pi.extensions`。
 
 默认返回 5 条普通搜索结果；omp/Pi 调用工具时可传 `limit`（1–100）。AI 模式需等待 Google 生成，超时 60 秒；普通搜索及 AI 模式分别运行。
 

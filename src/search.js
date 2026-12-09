@@ -1,8 +1,6 @@
-import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { promisify } from "node:util";
+import { browserArgs, getOpenCliMajorVersion, opencli, parseOutput } from "./opencli.js";
 
-const execFileAsync = promisify(execFile);
 const ANSWER_SELECTOR = "#aim-chrome-initial-inline-async-container";
 const POLL_SCRIPT = `(() => {
   const answer = document.querySelector(${JSON.stringify(ANSWER_SELECTOR)});
@@ -12,20 +10,6 @@ const POLL_SCRIPT = `(() => {
     button.getClientRects().length && button.getAttribute('aria-label') === 'Copy text');
   return { text: answer?.innerText?.trim() || '', stop, copy };
 })()`;
-
-async function opencli(args, signal, timeout = 20000) {
-  try {
-    const { stdout } = await execFileAsync("opencli", args, {
-      signal, timeout, maxBuffer: 4 * 1024 * 1024,
-    });
-    return stdout;
-  } catch (error) {
-    if (signal?.aborted) throw signal.reason ?? error;
-    const detail = error.stderr?.trim() || error.message;
-    throw new Error(`OpenCLI ${args.slice(0, 2).join(" ")} failed: ${detail}`, { cause: error });
-  }
-}
-
 function normalizeGoogleLinks(markdown) {
   return markdown.replace(/\]\((\/[^\s)]*)\)/g, (_match, path) => {
     const redirect = new URL(path, "https://www.google.com");
@@ -37,27 +21,27 @@ function normalizeGoogleLinks(markdown) {
 
 async function organicSearch(query, limit, signal) {
   const output = await opencli(["google", "search", query, "--limit", String(limit), "-f", "json"], signal);
-  const data = JSON.parse(output);
+  const data = parseOutput(output);
   if (!Array.isArray(data)) throw new Error("OpenCLI Google search returned an unexpected response");
   return data.filter(item => item.type === "result" && item.url && item.title)
     .slice(0, limit)
     .map(item => ({ title: item.title, url: item.url, content: item.snippet || "", time: {} }));
 }
 
-async function aiSearch(query, signal) {
+async function aiSearch(query, signal, majorVersion) {
   const session = `google-search-${randomUUID()}`;
   const url = new URL("https://www.google.com/search");
   url.searchParams.set("q", query);
   url.searchParams.set("udm", "50");
   url.searchParams.set("hl", "en");
-  const args = ["browser", session];
+  const browser = (command, ...args) => browserArgs(majorVersion, session, command, ...args);
   try {
-    await opencli([...args, "open", url.href], signal, 30000);
+    await opencli(browser("open", url.href), signal, 30000);
     const deadline = Date.now() + 60000;
     let ready = false;
     while (Date.now() < deadline) {
       signal?.throwIfAborted();
-      const state = JSON.parse(await opencli([...args, "eval", POLL_SCRIPT], signal));
+      const state = parseOutput(await opencli(browser("eval", POLL_SCRIPT), signal));
       if (state.text && state.copy && !state.stop) {
         ready = true;
         break;
@@ -75,8 +59,8 @@ async function aiSearch(query, signal) {
     const chunks = [];
     let start = 0;
     do {
-      const output = await opencli([...args, "extract", "--selector", ANSWER_SELECTOR, "--chunk-size", "20000", "--start", String(start)], signal);
-      const page = JSON.parse(output);
+      const output = await opencli(browser("extract", "--selector", ANSWER_SELECTOR, "--chunk-size", "20000", "--start", String(start)), signal);
+      const page = parseOutput(output);
       chunks.push(page.content);
       start = page.next_start_char;
     } while (start !== null);
@@ -85,7 +69,7 @@ async function aiSearch(query, signal) {
     return { url: url.href, content: answer };
   } finally {
     // Closing a lease must still run when the caller cancels.
-    await opencli([...args, "close"], undefined, 10000).catch(() => {});
+    await opencli(browser("close"), undefined, 10000).catch(() => {});
   }
 }
 
@@ -93,8 +77,9 @@ export async function searchGoogle(query, { limit = 5, signal } = {}) {
   if (typeof query !== "string" || !query.trim()) throw new Error("Search query must not be empty");
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error("Result limit must be an integer between 1 and 100");
   signal?.throwIfAborted();
+  const majorVersion = await getOpenCliMajorVersion(signal);
   const [ai, organic] = await Promise.allSettled([
-    aiSearch(query, signal), organicSearch(query, limit, signal),
+    aiSearch(query, signal, majorVersion), organicSearch(query, limit, signal),
   ]);
   signal?.throwIfAborted();
   if (ai.status === "rejected" && organic.status === "rejected") {

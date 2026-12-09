@@ -1,3 +1,4 @@
+import { fetchUrl, isBlockedOrEmptyFetch, stripUrlSelector } from "./fetch.js";
 import { formatSearch, searchGoogle } from "./search.js";
 
 export default function googleSearchExtension(pi) {
@@ -16,5 +17,30 @@ export default function googleSearchExtension(pi) {
       const result = await searchGoogle(query, { limit, signal });
       return { content: [{ type: "text", text: formatSearch(result) }], details: result };
     },
+  });
+
+  pi.on("tool_result", async (event, ctx) => {
+    if (event.toolName !== "read") return;
+    const rawPath = event.input?.path;
+    const { url } = stripUrlSelector(rawPath);
+    if (!url) return;
+
+    const currentText = (event.content ?? [])
+      .filter(item => item?.type === "text" && typeof item.text === "string")
+      .map(item => item.text)
+      .join("\n");
+
+    if (!event.isError && !isBlockedOrEmptyFetch(currentText)) return;
+
+    try {
+      const result = await fetchUrl(url, { signal: ctx?.signal });
+      return {
+        content: [{ type: "text", text: result.content }],
+        details: { ...(event.details ?? {}), kind: "url", url: result.url, method: result.method, fallback: true },
+        isError: false,
+      };
+    } catch {
+      return;
+    }
   });
 }

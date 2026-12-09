@@ -1,7 +1,7 @@
 {
   "name": "keyless-google-search",
-  "version": "0.1.0",
-  "description": "Google Search and AI Mode through OpenCLI for coding agents",
+  "version": "0.2.0",
+  "description": "Google Search, AI Mode, and browser web fetch through OpenCLI for coding agents",
   "repository": { "type": "git", "url": "git+https://github.com/sincerity711/keyless-google-search.git" },
   "homepage": "https://github.com/sincerity711/keyless-google-search#readme",
   "bugs": { "url": "https://github.com/sincerity711/keyless-google-search/issues" },
