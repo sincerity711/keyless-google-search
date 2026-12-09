@@ -1,0 +1,50 @@
+# Keyless Google Search
+
+通过已登录 Chrome 的 [OpenCLI](https://github.com/jackwener/opencli) 搜索 Google，为 OpenCode、omp 和 Pi 提供 Google AI 模式回答及前几条普通搜索结果。无需 Google Search API 密钥。
+
+## 前提
+
+- Node.js 22+，以及可在 `PATH` 中运行的 OpenCLI；安装依赖：`npm install`。
+- Chrome 和 OpenCLI Browser Bridge 扩展已连接；运行 `opencli doctor` 检查。
+- Google AI 模式在当前账号和地区可用。登录、验证码或 Google 页面改版可能影响结果。
+
+搜索词会发送到 Google，AI 模式可能保存到当前 Google 账号的搜索记录。AI 回答可能有误；引用及搜索结果请自行核验。单项失败时会返回另一项和明确警告，两项均失败时返回错误。
+
+## OpenCode V2
+
+发布到 npm 后，可以安装插件：
+
+```sh
+opencode plugin add keyless-google-search
+```
+
+如已有其他搜索提供方，设置 `websearch.provider` 为 `opencli-google`。
+
+在 `opencode.json` 中添加本项目的绝对路径，并选择搜索提供方：
+
+```json
+{
+  "plugins": ["/absolute/path/keyless-google-search"],
+  "websearch": { "provider": "opencli-google" }
+}
+```
+
+重启 OpenCode。插件注册原生 `websearch` 提供方；不支持 V1 插件 API。Google AI 回答作为独立的生成内容条目返回，其他条目为普通搜索结果。
+
+## omp
+
+发布到 npm 后，运行 `omp plugin install keyless-google-search`，然后重启 omp。
+
+使用 `omp -e /absolute/path/keyless-google-search/src/omp.js` 启动，或在 `config.yml` 的 `extensions` 列表中加入该文件。扩展覆盖 `web_search`；omp 的工具权限与审批设置仍然适用。项目包也声明了 `omp.extensions`，可按 omp 插件包方式安装。
+
+## Pi
+
+发布到 npm 后，运行 `pi install npm:keyless-google-search`。
+
+使用 `pi -e /absolute/path/keyless-google-search/src/pi.js` 启动，或在 Pi 的 `settings.json` 的 `extensions` 中加入该文件。扩展注册 `web_search`；若已有同名扩展，按 Pi 的加载顺序决定覆盖关系。项目包也声明了 `pi.extensions`。
+
+默认返回 5 条普通搜索结果；omp/Pi 调用工具时可传 `limit`（1–100）。AI 模式需等待 Google 生成，超时 60 秒；普通搜索及 AI 模式分别运行。
+
+## 发布 npm
+
+GitHub Release 发布时，`.github/workflows/publish.yml` 使用 npm Trusted Publishing 发布与 `package.json` 版本一致的 `v<version>` 标签；也可手动对该标签运行工作流。首次需先在 npm 创建该包，并在包设置的 Trusted Publisher 中授权 `sincerity711/keyless-google-search` 的 `publish.yml`，允许 `npm publish`。工作流不需要 npm token。
