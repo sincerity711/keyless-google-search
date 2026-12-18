@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { browserArgs, getOpenCliMajorVersion, opencli, parseOutput } from "./opencli.js";
+import { browserArgs, getOpenCliMajorVersion, getWindowMode, opencli, parseOutput } from "./opencli.js";
 
 const BLOCKED_PATTERNS = [
   /just a moment\.\.\./i,
@@ -83,7 +83,7 @@ export async function fetchUrl(rawUrl, { signal, timeout = 45000, wait, waitFor 
       "web", "read",
       "--url", parsed.href,
       "--stdout",
-      "--window", "background",
+      "--window", getWindowMode(),
       "--keep-tab", "false",
     ];
     if (Number.isInteger(wait) && wait >= 0) args.push("--wait", String(wait));

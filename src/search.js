@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { browserArgs, getOpenCliMajorVersion, opencli, parseOutput } from "./opencli.js";
+import { browserArgs, getOpenCliMajorVersion, getWindowMode, opencli, parseOutput } from "./opencli.js";
 
 const ANSWER_SELECTOR = "#aim-chrome-initial-inline-async-container";
 const POLL_SCRIPT = `(() => {
@@ -19,8 +19,12 @@ function normalizeGoogleLinks(markdown) {
   });
 }
 
-async function organicSearch(query, limit, signal) {
-  const output = await opencli(["google", "search", query, "--limit", String(limit), "-f", "json"], signal);
+async function organicSearch(query, limit, signal, majorVersion) {
+  const args = ["google", "search", query, "--limit", String(limit), "-f", "json"];
+  if (majorVersion >= 2) {
+    args.push("--window", getWindowMode(), "--keep-tab", "false");
+  }
+  const output = await opencli(args, signal);
   const data = parseOutput(output);
   if (!Array.isArray(data)) throw new Error("OpenCLI Google search returned an unexpected response");
   return data.filter(item => item.type === "result" && item.url && item.title)
@@ -79,8 +83,9 @@ export async function searchGoogle(query, { limit = 5, signal } = {}) {
   signal?.throwIfAborted();
   const majorVersion = await getOpenCliMajorVersion(signal);
   const [ai, organic] = await Promise.allSettled([
-    aiSearch(query, signal, majorVersion), organicSearch(query, limit, signal),
+    aiSearch(query, signal, majorVersion), organicSearch(query, limit, signal, majorVersion),
   ]);
+
   signal?.throwIfAborted();
   if (ai.status === "rejected" && organic.status === "rejected") {
     throw new AggregateError([ai.reason, organic.reason], `Google search failed: AI Mode: ${ai.reason.message}; results: ${organic.reason.message}`);

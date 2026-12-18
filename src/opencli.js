@@ -2,6 +2,11 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
+const DEFAULT_WINDOW_MODE = "background";
+
+export function getWindowMode() {
+  return process.env.OPENCLI_WINDOW?.trim() || DEFAULT_WINDOW_MODE;
+}
 
 export async function opencli(args, signal, timeout = 20000) {
   try {
@@ -9,6 +14,7 @@ export async function opencli(args, signal, timeout = 20000) {
       signal,
       timeout,
       maxBuffer: 8 * 1024 * 1024,
+      env: { ...process.env, OPENCLI_WINDOW: getWindowMode() },
     });
     return stdout;
   } catch (error) {
@@ -30,6 +36,7 @@ export async function getOpenCliMajorVersion(signal) {
 
 export function browserArgs(majorVersion, session, command, ...args) {
   return majorVersion >= 2
-    ? ["browser", command, ...args, "--session", session]
+    ? ["browser", command, ...args, "--session", session, "--window", getWindowMode()]
     : ["browser", session, command, ...args];
 }
+

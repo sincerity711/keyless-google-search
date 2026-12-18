@@ -5,7 +5,7 @@
 ## 前提
 
 - Node.js 22+，以及可在 `PATH` 中运行的 OpenCLI 1.x 或 2.x；安装依赖：`npm install`。
-- Chrome 和 OpenCLI Browser Bridge 扩展已连接；运行 `opencli doctor` 检查。
+- Chrome 和 OpenCLI Browser Bridge 扩展已连接；运行 `opencli doctor` 检查。OpenCLI 2.x 下搜索与网页抓取默认均使用 `--window background` 后台静默运行（不抢焦点）；如需前台调试可设 `OPENCLI_WINDOW=foreground`。
 - Google AI 模式在当前账号和地区可用。登录、验证码或 Google 页面改版可能影响结果。
 
 搜索词会发送到 Google，AI 模式可能保存到当前 Google 账号的搜索记录。AI 回答可能有误；引用及搜索结果请自行核验。单项失败时会返回另一项和明确警告，两项均失败时返回错误。
