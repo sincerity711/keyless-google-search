@@ -1,28 +1,65 @@
 {
   "name": "keyless-google-search",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Google Search, AI Mode, and browser web fetch through OpenCLI for coding agents",
-  "repository": { "type": "git", "url": "git+https://github.com/sincerity711/keyless-google-search.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sincerity711/keyless-google-search.git"
+  },
   "homepage": "https://github.com/sincerity711/keyless-google-search#readme",
-  "bugs": { "url": "https://github.com/sincerity711/keyless-google-search/issues" },
+  "bugs": {
+    "url": "https://github.com/sincerity711/keyless-google-search/issues"
+  },
   "type": "module",
   "exports": {
     ".": "./src/opencode.js",
     "./dsh": "./src/dsh.js"
   },
-  "files": ["src", "cordis.patch.yml"],
-  "omp": { "extensions": ["./src/omp.js"] },
-  "pi": { "extensions": ["./src/pi.js"] },
+  "bin": {
+    "keyless-google-search": "./src/mcp.js",
+    "keyless-google-search-install": "./scripts/install.mjs"
+  },
+  "files": [
+    "src",
+    "scripts",
+    "orca-plugin.json",
+    "cordis.patch.yml"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "omp": {
+    "extensions": [
+      "./src/omp.js"
+    ]
+  },
+  "pi": {
+    "extensions": [
+      "./src/pi.js"
+    ]
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
   },
   "dependencies": {
-    "@opencode/plugin": "^2.5.0"
+    "@modelcontextprotocol/sdk": "^1.32.3"
   },
-  "peerDependencies": { "typebox": "*" },
-  "peerDependenciesMeta": { "typebox": { "optional": true } },
-  "engines": { "node": ">=22" },
+  "peerDependencies": {
+    "@opencode/plugin": "^2.5.0",
+    "typebox": "*"
+  },
+  "peerDependenciesMeta": {
+    "@opencode/plugin": {
+      "optional": true
+    },
+    "typebox": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "license": "MIT"
 }

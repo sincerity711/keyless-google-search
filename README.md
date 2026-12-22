@@ -1,6 +1,6 @@
 # Keyless Google Search
 
-通过已登录 Chrome 的 [OpenCLI](https://github.com/jackwener/opencli) 搜索 Google 并兜底抓取网页，为 OpenCode、omp、Pi 和 DeepSeek Harness (`dsh`) 提供 Google AI 模式回答、普通搜索结果以及浏览器页面抓取（`web_fetch` / `read` 兜底）。无需 Google Search API 密钥。
+通过已登录 Chrome 的 [OpenCLI](https://github.com/jackwener/opencli) 搜索 Google 并兜底抓取网页，为 **OpenCode、omp、Pi、DeepSeek Harness (`dsh`)** 提供原生插件/扩展，并通过 **Orca 声明式 MCP 插件** 为在 Orca 中启动的 agent（如 **Claude Code、Codex 与 Orca Chat 中的 Antigravity**）提供 Google AI 模式回答、普通搜索结果以及浏览器页面抓取。无需 Google Search API 密钥。
 
 ## 前提
 
@@ -53,7 +53,56 @@ dsh plugin --profile web add keyless-google-search
 ```
 
 包内置了 `cordis.patch.yml`（`dsh.bundle.patch`），会自动挂载 `keyless-google-search/dsh`，将 `web.searchProvider` 设为 `opencli-google`、`web.fetchProvider` 设为 `opencli-browser`，并启用 `tool-web` 的 `fetch`（搜索超时 75 秒、抓取超时 60 秒）。可通过 `dsh --profile web --dump-config` 验证生效配置。
-默认返回 5 条普通搜索结果；omp/Pi 调用工具时可传 `limit`（1–100）。AI 模式需等待 Google 生成，超时 60 秒；普通搜索及 AI 模式分别运行。
+默认返回 5 条普通搜索结果；omp/Pi/MCP 调用工具时可传 `limit`（1–100）。AI 模式需等待 Google 生成，超时 60 秒；普通搜索及 AI 模式分别运行。
+
+## Orca（纯 MCP 注入：Claude Code / Codex / Antigravity）
+
+本仓库根目录包含 `orca-plugin.json`（manifest v2，`"execution": "declarative"`），要求 Orca `>=1.4.276`。插件**仅声明 `contributes.mcpServers`**，不使用 `trusted-worker` 或启动 hook，也不修改任何 agent 的配置文件或启动参数：
+
+- **MCP 服务与注入范围**：通过 `contributes.mcpServers` 启动 `npx -y keyless-google-search`（基于 `@modelcontextprotocol/sdk` 的 stdio MCP Server），向在 Orca 中启动的 agent 暴露 `web_search` 与 `web_fetch`：
+  - **Terminal 与 Chat 均注入 MCP**：`claude`、`codex`、`opencode`、`pi`
+  - **仅 Chat / ACP 注入 MCP**：`antigravity`（`agy acp`）、`omp`、`dsh`（Orca 终端中启动的 `agy` 不会注入 MCP）
+- **偏好引导方式**：MCP Server 通过 `initialize` 响应的 `instructions` 以及 `tools/list` 中 `web_search`、`web_fetch` 的工具 `description`，引导 agent 在搜索网页和读取页面时优先选用这两个 MCP 工具。
+- **内置搜索说明**：本插件**不会强制禁用** Claude Code、Codex 或 Antigravity 的内置网页搜索/抓取工具。如需完全禁用内置搜索，可在对应 harness 自己的配置中按需关闭（例如 Codex 的 `~/.codex/config.toml` 或 Claude Code 的工具禁用设置）。
+- **避免原生扩展工具重复**：对于 **OpenCode、omp、Pi、`dsh`**，仍推荐优先使用本仓库对应的原生扩展；若同时启用了 Orca 插件，建议在 Orca **Settings → MCP servers → From plugins → keyless-google-search** 中为这些已安装原生扩展的 harness 添加 **agent exclusions**，避免工具重复。
+
+### 安装到 Orca
+
+```sh
+# 从 GitHub 仓库安装 Orca 插件（发布后推荐，无需等 npm）
+orca plugin install sincerity711/keyless-google-search
+
+# 本地开发加载 Orca 插件（推送前测试）
+orca plugin dev load "/absolute/path/keyless-google-search"
+```
+
+首次安装/启用涉及 `mcpServers` 的插件时，若 Orca 返回审批指纹（exit code `3` / `approval_required`），确认权限列表后带 `--approve <fingerprint>` 重跑即可。
+
+> **免 npm 使用**：Orca 插件本身可直接从 GitHub 或本地目录安装；MCP Server 默认配置为 `npx -y keyless-google-search`，如需完全免 npm，也可本地 `npm link` 后将 MCP 启动命令指向本机 `keyless-google-search` 或 `npx -y github:sincerity711/keyless-google-search`。
+
+## One-Shot Install（面向 Agent 与用户）
+
+安装器支持目标 `opencode`、`omp`、`pi`、`dsh`、`orca`（不修改任何 agent 自有配置或启动命令）：
+
+```sh
+# 1. 仅探测环境并输出计划（JSON）
+npx -y keyless-google-search install --dry-run --json
+
+# 2. 自动安装到已检测到的 harness 与 Orca（非交互模式不静默自批 Orca 权限）
+npx -y keyless-google-search install --non-interactive --json
+
+# 3. 如 Orca 返回 needs_approval，用户确认权限后带指纹重跑
+npx -y keyless-google-search install --only orca --approve-orca <fingerprint>
+```
+
+本地未发布到 npm 时，也可直接运行：
+
+```sh
+node scripts/install.mjs --dry-run --json
+node scripts/install.mjs --orca-source "/absolute/path/keyless-google-search"
+```
+
+详细设计与支持矩阵见 [docs/orca-adaptation-prd.md](docs/orca-adaptation-prd.md)。
 
 ## 发布 npm
 

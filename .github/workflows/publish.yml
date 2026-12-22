@@ -38,5 +38,9 @@ jobs:
           node --check src/omp.js
           node --check src/dsh.js
           node --check src/pi.js
+          node --check src/mcp.js
+          node --check scripts/install.mjs
+          node -e "const fs = require('node:fs'); JSON.parse(fs.readFileSync('orca-plugin.json', 'utf8'))"
+          npm test
           npm pack --dry-run
       - run: npm publish --access public

@@ -1,0 +1,26 @@
+{
+  "manifestVersion": 2,
+  "execution": "declarative",
+  "id": "keyless-google-search",
+  "name": "Keyless Google Search",
+  "version": "0.3.0",
+  "description": "Google Search, AI Mode, and browser web fetch via OpenCLI MCP for agents launched in Orca. Does not modify agent configs; for OpenCode, omp, Pi, and dsh, prefer the native extensions.",
+  "license": "MIT",
+  "repository": "https://github.com/sincerity711/keyless-google-search",
+  "homepage": "https://github.com/sincerity711/keyless-google-search#readme",
+  "engines": {
+    "orca": ">=1.4.276"
+  },
+  "contributes": {
+    "mcpServers": [
+      {
+        "name": "keyless-google-search",
+        "command": "npx",
+        "args": [
+          "-y",
+          "keyless-google-search"
+        ]
+      }
+    ]
+  }
+}

@@ -1,8 +1,7 @@
-import { Plugin } from "@opencode/plugin";
 import { fetchUrl, isBlockedOrEmptyFetch } from "./fetch.js";
 import { searchGoogle } from "./search.js";
 
-export default Plugin.define({
+export default {
   id: "keyless-google-search",
   async setup(ctx) {
     await ctx.websearch.transform(editor => {
@@ -58,4 +57,4 @@ export default Plugin.define({
       });
     });
   },
-});
+};
